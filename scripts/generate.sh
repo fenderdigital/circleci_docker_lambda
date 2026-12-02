@@ -92,14 +92,6 @@ EOF
   pip_install -U pip==20.1.1
   emit_ansible
 
-  # terraform-compliance runs on 3.8.5 (run_app_terraform.sh switches to it).
-  cat <<EOF
-RUN pyenv global 3.8.5 && \\
-    pip install --no-cache-dir terraform-compliance && \\
-    pyenv global ${default_python} && \\
-    ${PIP_CLEAN}
-EOF
-
   emit_tf_plan_review
 
   cat <<EOF
@@ -230,7 +222,6 @@ EOF
 
   cat <<EOF
 RUN aws --version && ansible --version > /dev/null && \\
-    ${PYENV_ROOT_DIR}/versions/3.8.5/bin/terraform-compliance --version > /dev/null && \\
     /opt/tf-plan-review/venv/bin/python -c "import strands, boto3"
 EOF
 }

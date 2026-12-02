@@ -68,7 +68,6 @@ jobs:
             done
             python3 --version
             aws --version
-            /opt/circleci/.pyenv/versions/3.8.5/bin/terraform-compliance --version
             export PATH="/root/.tfenv/bin:/usr/local/go$GOVERS/bin:$PATH"
             terraform version | grep -F "Terraform v1.17.2"  # the TF_VERSION_REGEX pin
             tflint --version
