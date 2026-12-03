@@ -14,7 +14,7 @@ Consumers typically use `opsfender/circleci:lambda_main`.
 | Node (nvm) | `20.12.1` (default), `24.14.1` + yarn + serverless@3.39.0 |
 | Python (pyenv) | `3.6.8` (default), `3.7.2`, `3.8.5`, `3.12.10`, `3.14.3` |
 | Go | `1.26.1` (+ cover, goveralls, honeymarker) |
-| Terraform | tfenv with Terraform `1.17.2` (pinned by `TF_VERSION_REGEX`; keep in sync with `fenderdigital/circleci` `terraform/install_latest.sh`), tflint, tfsec, terraform-compliance |
+| Terraform | tfenv with Terraform `1.17.2` (pinned by `TF_VERSION_REGEX`; keep in sync with `fenderdigital/circleci` `terraform/install_latest.sh`), tflint, tfsec |
 | Terraform apply gate | AI reviewer venv at `/opt/tf-plan-review/venv` (Python `3.12.x`, from `scripts/tf_plan_review/requirements.lock`, a copy of `fenderdigital/circleci` `terraform/plan_gate/reviewer/requirements.lock`; keep them in sync) |
 | Other | awscli, ansible, boto/boto3, zip/rsync/parallel/jq, etc. |
 
