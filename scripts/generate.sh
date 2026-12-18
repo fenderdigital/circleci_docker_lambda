@@ -146,6 +146,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 EOF
 }
 
+# serverless@3's dependency tree takes the newest sax, and sax 2.0.0 needs Node
+# 22 while the default Node is 20, so the global install failed. A dependency
+# of a global package can only be pinned through yarn's global package.json.
+YARN_GLOBAL_RESOLUTIONS='{"resolutions": {"sax": "1.4.1"}}'
+
 emit_node() {
   has_versions "${NODE_VERSIONS_NUM:-}" || return 0
 
@@ -176,6 +181,8 @@ EOF
   cat <<EOF
 RUN ${NVM_SH} && \\
     nvm use ${default_node} && \\
+    mkdir -p "\$(yarn global dir)" && \\
+    echo '${YARN_GLOBAL_RESOLUTIONS}' > "\$(yarn global dir)/package.json" && \\
     yarn global add serverless@3.39.0 && \\
     yarn cache clean && \\
     rm -rf /usr/local/share/.cache/yarn /root/.npm /tmp/*
