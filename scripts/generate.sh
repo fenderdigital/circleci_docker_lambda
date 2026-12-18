@@ -190,6 +190,29 @@ emit_fender_packages() {
   apt_install ${BUILD_LIBS}
 }
 
+# The docker CLI and buildx, for jobs that build Docker images (fenderdigital
+# DENG-1527 F.2). No daemon: a job uses the host's (the GitHub runner mounts its
+# socket into the job container) or CircleCI's remote Docker (setup_remote_docker).
+# From Docker's own apt repository for this Ubuntu release: Ubuntu's docker.io
+# package brings the daemon and no buildx.
+DOCKER_APT_KEY_URL='https://download.docker.com/linux/ubuntu/gpg'
+DOCKER_APT_REPO_URL='https://download.docker.com/linux/ubuntu'
+DOCKER_CLI_PACKAGES='docker-ce-cli docker-buildx-plugin'
+
+emit_docker_cli() {
+  cat <<EOF
+RUN install -m 0755 -d /etc/apt/keyrings && \\
+    curl -fsSL ${DOCKER_APT_KEY_URL} -o /etc/apt/keyrings/docker.asc && \\
+    chmod a+r /etc/apt/keyrings/docker.asc && \\
+    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] ${DOCKER_APT_REPO_URL} $(distro) stable" \\
+      > /etc/apt/sources.list.d/docker.list && \\
+    apt-get update && \\
+    apt-get install -y --no-install-recommends ${DOCKER_CLI_PACKAGES} && \\
+    ${APT_CLEAN} && \\
+    docker --version && docker buildx version
+EOF
+}
+
 emit_python() {
   local python_version
 
@@ -280,6 +303,7 @@ main() {
   emit_base
   emit_node
   emit_fender_packages
+  emit_docker_cli
   emit_python
   emit_golang
   emit_terraform
