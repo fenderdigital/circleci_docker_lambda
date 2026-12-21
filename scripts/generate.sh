@@ -195,6 +195,20 @@ emit_fender_packages() {
     apt-transport-https groff software-properties-common \
     libffi-dev python3-dev netcat lsb-release
   apt_install ${BUILD_LIBS}
+  emit_git_lfs
+}
+
+# Git LFS, for apps that keep large files in it (fds-listen's SDK zip, which its
+# Dockerfile copies). Installed system-wide, so actions/checkout with lfs: true
+# and git lfs pull work in any job; CircleCI machine jobs install it themselves.
+emit_git_lfs() {
+  cat <<EOF
+RUN apt-get update && \\
+    apt-get install -y --no-install-recommends git-lfs && \\
+    ${APT_CLEAN} && \\
+    git lfs install --system && \\
+    git lfs version
+EOF
 }
 
 # The docker CLI and buildx, for jobs that build Docker images (fenderdigital

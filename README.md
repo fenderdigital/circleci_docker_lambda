@@ -17,6 +17,7 @@ Consumers typically use `opsfender/circleci:lambda_main`.
 | Terraform | tfenv with Terraform `1.17.2` (pinned by `TF_VERSION_REGEX`; keep in sync with `fenderdigital/circleci` `terraform/install_latest.sh`), tflint, tfsec |
 | Terraform apply gate | AI reviewer venv at `/opt/tf-plan-review/venv` (Python `3.12.x`, from `scripts/tf_plan_review/requirements.lock`, a copy of `fenderdigital/circleci` `terraform/plan_gate/reviewer/requirements.lock`; keep them in sync) |
 | Docker | `docker` CLI and `buildx` (Docker's apt repository, no daemon): jobs build images with the host's Docker (GitHub runners mount its socket) or CircleCI's remote Docker |
+| Git LFS | `git-lfs`, installed system-wide (`git lfs install --system`), for apps that keep large files in LFS |
 | Other | awscli, ansible, boto/boto3, zip/rsync/parallel/jq, etc. |
 
 Versions are configured in `.circleci/config.yml` under `image_config`.

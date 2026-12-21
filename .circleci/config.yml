@@ -80,6 +80,7 @@ jobs:
             gcc --version | head -1
             docker --version
             docker buildx version
+            git lfs version
       # The docker CLI against a real daemon, as an app job uses it: a build
       # and a buildx build of a one-line image, then the images removed.
       - setup_remote_docker
