@@ -81,21 +81,27 @@ jobs:
             docker --version
             docker buildx version
             git lfs version
-      # The docker CLI against a real daemon, as an app job uses it: a build
-      # and a buildx build of a one-line image, then the images removed.
+
+      # The image has no Docker daemon, so the builds run on CircleCI's remote
+      # Docker, as they do in an app job.
       - setup_remote_docker
+
       - run:
           name: Build images with the docker CLI and buildx
           command: |
-            set -eux
+            set -eu
+            echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            # Only now, so the trace doesn't print the password.
+            set -x
+
             mkdir -p /tmp/docker-smoke && cd /tmp/docker-smoke
             printf 'FROM alpine:3.20\nRUN echo built > /built\n' > Dockerfile
-            echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-            docker build -t "docker-smoke:${CIRCLE_SHA1}" .
-            docker run --rm "docker-smoke:${CIRCLE_SHA1}" cat /built
-            docker buildx build --load -t "docker-smoke-buildx:${CIRCLE_SHA1}" .
-            docker run --rm "docker-smoke-buildx:${CIRCLE_SHA1}" cat /built
-            docker rmi "docker-smoke:${CIRCLE_SHA1}" "docker-smoke-buildx:${CIRCLE_SHA1}"
+
+            docker build -t docker-smoke .
+            docker run --rm docker-smoke cat /built
+
+            docker buildx build --load -t docker-smoke-buildx .
+            docker run --rm docker-smoke-buildx cat /built
 
 workflows:
   dockerfile_wizard:
