@@ -16,6 +16,8 @@ Consumers typically use `opsfender/circleci:lambda_main`.
 | Go | `1.26.1` (+ cover, goveralls, honeymarker) |
 | Terraform | tfenv with Terraform `1.17.2` (pinned by `TF_VERSION_REGEX`; keep in sync with `fenderdigital/circleci` `terraform/install_latest.sh`), tflint, tfsec |
 | Terraform apply gate | AI reviewer venv at `/opt/tf-plan-review/venv` (Python `3.12.x`, from `scripts/tf_plan_review/requirements.lock`, a copy of `fenderdigital/circleci` `terraform/plan_gate/reviewer/requirements.lock`; keep them in sync) |
+| Docker | `docker` CLI and `buildx` (Docker's apt repository, no daemon): jobs build images with the host's Docker (on GitHub Actions, `fenderdigital/circleci`'s `ci-setup` action finds its socket) or CircleCI's remote Docker |
+| Git LFS | `git-lfs`, installed system-wide (`git lfs install --system`), for apps that keep large files in LFS |
 | Other | awscli, ansible, boto/boto3, zip/rsync/parallel/jq, etc. |
 
 Versions are configured in `.circleci/config.yml` under `image_config`.
@@ -27,7 +29,7 @@ Versions are configured in `.circleci/config.yml` under `image_config`.
 3. `scripts/generate.sh` emits a `Dockerfile` from those env vars.
 4. The image is built with `docker buildx` and pushed to Docker Hub as `$DOCKERHUB_USERNAME/circleci:lambda_$CIRCLE_BRANCH`, with zstd-compressed layers (smaller and faster to unpack than gzip; needs Docker 23+ to pull).
 5. The generated `Dockerfile` is stored as a build artifact.
-6. The `smoke-test` job then runs on the pushed image, as app builds do, and checks its tools. Its "Spin up environment" step shows how long the pull took.
+6. The `smoke-test` job then runs on the pushed image, as app builds do, checks its tools, and builds test images on CircleCI's remote Docker. Its "Spin up environment" step shows how long the pull took.
 
 Docker Hub credentials come from the CircleCI **Global** context (`DOCKERHUB_USERNAME`, `DOCKERHUB_PASSWORD`).
 

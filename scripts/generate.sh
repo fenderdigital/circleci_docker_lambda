@@ -146,6 +146,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 EOF
 }
 
+# serverless@3 takes the newest sax, and sax 2.0.0 needs Node 22 (the default
+# Node is 20). yarn pins a dependency of a global package only through the
+# resolutions in its global package.json.
+SERVERLESS_SAX_VERSION='1.4.1'
+
 emit_node() {
   has_versions "${NODE_VERSIONS_NUM:-}" || return 0
 
@@ -176,6 +181,8 @@ EOF
   cat <<EOF
 RUN ${NVM_SH} && \\
     nvm use ${default_node} && \\
+    mkdir -p "\$(yarn global dir)" && \\
+    echo '{"resolutions": {"sax": "${SERVERLESS_SAX_VERSION}"}}' > "\$(yarn global dir)/package.json" && \\
     yarn global add serverless@3.39.0 && \\
     yarn cache clean && \\
     rm -rf /usr/local/share/.cache/yarn /root/.npm /tmp/*
@@ -188,6 +195,37 @@ emit_fender_packages() {
     apt-transport-https groff software-properties-common \
     libffi-dev python3-dev netcat lsb-release
   apt_install ${BUILD_LIBS}
+}
+
+# Git LFS, for apps that keep large files in it. Set up system-wide, because
+# HOME differs between jobs (/root on CircleCI, /github/home on GitHub Actions).
+emit_git_lfs() {
+  apt_install git-lfs
+  cat <<EOF
+RUN git lfs install --system && \\
+    git lfs version
+EOF
+}
+
+# The docker CLI and buildx, without a daemon: a job builds images with its
+# host's Docker (on GitHub Actions, fenderdigital/circleci's ci-setup action
+# finds the socket) or CircleCI's remote Docker. From Docker's apt repository,
+# because Ubuntu's docker.io package brings the daemon and no buildx.
+DOCKER_APT_REPO_URL='https://download.docker.com/linux/ubuntu'
+DOCKER_CLI_PACKAGES='docker-ce-cli docker-buildx-plugin'
+
+emit_docker_cli() {
+  cat <<EOF
+RUN install -m 0755 -d /etc/apt/keyrings && \\
+    curl -fsSL ${DOCKER_APT_REPO_URL}/gpg -o /etc/apt/keyrings/docker.asc && \\
+    chmod a+r /etc/apt/keyrings/docker.asc && \\
+    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] ${DOCKER_APT_REPO_URL} $(distro) stable" \\
+      > /etc/apt/sources.list.d/docker.list && \\
+    apt-get update && \\
+    apt-get install -y --no-install-recommends ${DOCKER_CLI_PACKAGES} && \\
+    ${APT_CLEAN} && \\
+    docker --version && docker buildx version
+EOF
 }
 
 emit_python() {
@@ -280,6 +318,8 @@ main() {
   emit_base
   emit_node
   emit_fender_packages
+  emit_git_lfs
+  emit_docker_cli
   emit_python
   emit_golang
   emit_terraform

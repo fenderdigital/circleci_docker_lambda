@@ -78,6 +78,30 @@ jobs:
             /opt/tf-plan-review/venv/bin/python -c "import strands, boto3"
             cat /opt/tf-plan-review/venv/.complete
             gcc --version | head -1
+            docker --version
+            docker buildx version
+            git lfs version
+
+      # The image has no Docker daemon, so the builds run on CircleCI's remote
+      # Docker, as they do in an app job.
+      - setup_remote_docker
+
+      - run:
+          name: Build images with the docker CLI and buildx
+          command: |
+            set -eu
+            echo "$DOCKERHUB_PASSWORD" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            # Only now, so the trace doesn't print the password.
+            set -x
+
+            mkdir -p /tmp/docker-smoke && cd /tmp/docker-smoke
+            printf 'FROM alpine:3.20\nRUN echo built > /built\n' > Dockerfile
+
+            docker build -t docker-smoke .
+            docker run --rm docker-smoke cat /built
+
+            docker buildx build --load -t docker-smoke-buildx .
+            docker run --rm docker-smoke-buildx cat /built
 
 workflows:
   dockerfile_wizard:
